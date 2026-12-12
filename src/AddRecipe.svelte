@@ -6,7 +6,7 @@
     Copy,
     ArrowRight,
     Upload,
-  } from "lucide-svelte";
+  } from "@lucide/svelte";
   export let mode,
     text,
     payload,

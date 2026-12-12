@@ -1,6 +1,6 @@
 """Bouffe ASGI entry point and compatibility interface for local tools."""
 
-import os
+from bouffe.paths import data_directory
 import sqlite3
 from pathlib import Path
 from fastapi import FastAPI
@@ -61,7 +61,7 @@ def create_app(store: Store) -> FastAPI:
     return app
 
 
-store = Store(Path(os.getenv("BOUFFE_DATA", base / "data")))
+store = Store(data_directory())
 app = create_app(store)
 db = store.db
 archive = Archive(store)

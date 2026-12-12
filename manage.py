@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from bouffe.paths import data_directory
 
 root = Path(__file__).resolve().parent
 
@@ -92,7 +93,7 @@ def main():
         "action", choices=["serve", "install", "empty", "backup", "verify", "check"]
     )
     action = parser.parse_args().action
-    directory = Path(os.getenv("BOUFFE_DATA", root / "data"))
+    directory = data_directory()
     if action == "verify":
         verify(sys.stdin.buffer.read())
         return

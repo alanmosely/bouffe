@@ -1,6 +1,6 @@
 # Architecture
 
-The server runs one FastAPI process, serves the built Svelte client from `dist/` and keeps a household database and assets in one data directory. The command-line tools use localhost or the configured private address. Each write that changes an existing record checks a revision in a SQLite transaction.
+The server runs one FastAPI process, serves the built Svelte client from `dist/` and keeps a household database and assets in one data directory. The command-line tools use localhost or the configured private address. Updates check a revision or the original field values in a SQLite transaction.
 
 ## Server
 
@@ -32,6 +32,8 @@ Pass a new `Store` to `create_app` to isolate a database and pairing state. The 
 
 An assistant import creates a draft. An editor reviews and saves it. A recipe revision retains previous source text and files. Serving changes are a view preference. Dinner quantities are saved separately. A weekly grocery update requires a separate review.
 
-The planner stores people and meals together. A revision conflict is possible even for unrelated changes. A weekly preview includes the current plan revision and affected recipe revisions. The confirmation digest binds the proposed changes to that preview. The caller is responsible for user approval.
+The planner stores people and meals together. The editor sends a PATCH to `/api/planner` with the original and desired dinner for one date, preferences for one named person or changed ratings for one recipe. The server checks those values against the latest plan inside a write transaction. A conflict rejects the whole request. Profiles retain new ratings during preference edits. Removing a person also checks their ratings. Names identify people, so reload after a rename. Weekly groceries check the reviewed dinners, recipe revisions and shopping list revision.
+
+Every accepted planner edit still increments the shared revision. Whole-plan PUT and assistant previews use that revision. The assistant confirmation digest binds the proposed changes to the preview and affected recipe revisions. The caller is responsible for user approval.
 
 A full export includes the planner and shopping documents. Per-entry exports exclude both. Authentication secrets and sessions do not travel with the cookbook. For migrations, test a restore in an empty volume before changing the active installation.

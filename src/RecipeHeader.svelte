@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowUpRight, Clock3, CookingPot } from "lucide-svelte";
+  import { ArrowUpRight, Clock3, CookingPot } from "@lucide/svelte";
   export let current,
     review,
     methodIndex,

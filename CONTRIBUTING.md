@@ -18,7 +18,6 @@ python -m unittest discover -s tests
 npm test
 npm run check
 npm run build
-python -m pip install playwright==1.53.0
 python -m playwright install chromium
 python tests/browser.py
 ```
@@ -26,6 +25,16 @@ python tests/browser.py
 The browser check starts a temporary server on a free loopback port with an empty database. It exercises manual and assistant imports, editing, serving sizes, cooking, shopping and filtering. To use an existing Chrome installation, set `BOUFFE_TEST_BROWSER=chrome`.
 
 With Docker Compose v2, OpenSSL and a POSIX shell installed, run `python tools/check_deployment.py`. The check builds the source archive and tests the actual installer and backup script in a new temporary project using demo data. It removes only that project's test volumes and image. If necessary set `BOUFFE_TEST_SHELL` to a shell executable or `BOUFFE_TEST_SUBNET` to a free test network. [Continuous integration](.github/workflows/checks.yml) runs these checks without deployment credentials.
+
+## Privacy and updates
+
+Run `git config core.hooksPath .githooks` to enable the pre-commit check. Run `python tools/privacy.py --staged` manually after staging. It reads the Git index, so an unstaged change cannot hide a staged secret. CI runs the same check. The ZIP builder checks the files it packages. Both require a reviewed public file list and reject known private paths, credential patterns and private addresses.
+
+Add household names, hostnames or source URLs to the ignored file `.private/privacy-terms.txt`, one literal per line. These case-insensitive checks run only where that file exists. Review `git diff --cached` and your Git author email before publishing. No pattern check identifies every possible disclosure.
+
+For an existing desktop library outside this checkout, put the absolute path of its directory on one line in the ignored file `.bouffe-data`. Stop the server and back up the library before moving it. Keep the database and assets together. The server, maintenance commands and offline reader use `BOUFFE_DATA` first, then this file, then the default `data/` directory. An invalid pointer stops startup. Docker uses its own volume.
+
+Dependabot proposes weekly npm, Python, Docker and workflow updates. Review major upgrades individually. Keep direct package versions exact, commit the npm lockfile and update third-party notices when licences or versions change.
 
 ## Release checks
 

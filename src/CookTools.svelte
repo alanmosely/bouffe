@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Sun, Timer, Pause, Play, X } from "lucide-svelte";
+  import { Sun, Timer, Pause, Play, X } from "@lucide/svelte";
   export let recipeId: string;
   export let step: string;
   let wake: WakeLockSentinel = null,

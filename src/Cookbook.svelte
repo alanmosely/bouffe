@@ -12,7 +12,7 @@
     Users,
     Heart,
     BookOpen,
-  } from "lucide-svelte";
+  } from "@lucide/svelte";
   export let failed,
     tab,
     base,

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Smartphone, Download } from "lucide-svelte";
+  import { Smartphone, Download } from "@lucide/svelte";
   export let phone, desktop, act, api, records;
   import QRCode from "qrcode";
   let code = "";

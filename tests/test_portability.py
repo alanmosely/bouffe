@@ -50,6 +50,74 @@ class Portability(unittest.TestCase):
                 self.server.check(data)
             self.assertIn(path, raised.exception.detail)
 
+    def test_independent_planner_edits(self):
+        key = self.add()["id"]
+        url = "/api/planner"
+
+        def edit(kind, status=200, **payload):
+            result = self.client.patch(url, json=dict(kind=kind, **payload))
+            self.assertEqual(result.status_code, status, result.text)
+            return result.json()
+
+        for name in ["Sam", "Pat"]:
+            edit("profile", before=None, after=dict(name=name))
+        original = self.client.get(url).json()["people"][0]
+        meal = dict(date="2027-03-20", note="Tea")
+        edit("dinner", before=None, after=meal)
+        changes = [
+            dict(person=name, before=None, after=dict(reaction="again"))
+            for name in ["Sam", "Pat"]
+        ]
+        edit("ratings", recipe=key, changes=changes[:1])
+        edit("ratings", 409, recipe=key, changes=changes[::-1])
+        state = edit("ratings", recipe=key, changes=changes[1:])
+        self.assertEqual(state["rev"], 5)
+        edit("profile", 409, before=original, after=None)
+        state = edit("profile", before=original, after=dict(name="Sam", likes=["Tea"]))
+        self.assertTrue(all(key in p["ratings"] for p in state["people"]))
+        edit("dinner", before=None, after=dict(date="2027-03-21", note="Soup"))
+        edit("dinner", 409, before=None, after=meal)
+        edit("dinner", 422, before=meal, after=dict(date="2027-03-20"))
+        edit("dinner", 422, before=meal, after=dict(date="2027-03-21", note="Pie"))
+        edit("ratings", 422, recipe=key, changes=changes[:1] * 2)
+        state = edit("dinner", before=meal, after=None)
+        self.assertEqual(state["rev"], 8)
+        self.assertEqual([m["note"] for m in state["meals"]], ["Soup"])
+        edit("dinner", 409, before=meal, after=None)
+        edit(
+            "ratings",
+            recipe=key,
+            changes=[dict(person="Sam", before=dict(reaction="again"), after=None)],
+        )
+        self.assertFalse(self.client.get(url).json()["people"][0]["ratings"])
+
+    def test_week_review_ignores_ratings_but_checks_meals_and_recipes(self):
+        recipe = self.add()
+        key = recipe["id"]
+        week = "2027-03-15"
+        meal = dict(date=week, recipe=key)
+        plan = dict(people=[dict(name="Sam")], meals=[meal])
+        url = "/api/planner"
+        self.assertEqual(self.client.put(url, json=plan).status_code, 200)
+        review = dict(week=week, meals=[meal], recipes={key: recipe["rev"]})
+        shopping = dict(rev=0, items=[], review=review)
+        plan.update(rev=1)
+        plan["people"][0]["ratings"] = {key: dict(reaction="loved")}
+        self.assertEqual(self.client.put(url, json=plan).status_code, 200)
+        result = self.client.put("/api/shopping", json=shopping)
+        self.assertEqual(result.json(), dict(rev=1, items=[]))
+        self.assertEqual(self.client.get("/api/shopping").json(), result.json())
+        shopping["rev"] = 1
+        review["recipes"][key] += 1
+        self.assertEqual(
+            self.client.put("/api/shopping", json=shopping).status_code, 409
+        )
+        review["recipes"][key] -= 1
+        review["meals"] = []
+        self.assertEqual(
+            self.client.put("/api/shopping", json=shopping).status_code, 409
+        )
+
     def test_ratings_and_plan_preview(self):
         entry = self.add()
         key = entry["id"]
@@ -129,6 +197,9 @@ class Portability(unittest.TestCase):
             for t in ["viewer", "planner"]:
                 h = headers(t)
                 self.assertEqual(self.client.get(editor, headers=h).status_code, 401)
+                self.assertEqual(
+                    self.client.patch(editor, json={}, headers=h).status_code, 401
+                )
                 self.assertEqual(
                     self.client.put(editor, json=saved, headers=h).status_code, 401
                 )

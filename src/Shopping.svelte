@@ -10,7 +10,7 @@
     Undo2,
     Pencil,
     ListChecks,
-  } from "lucide-svelte";
+  } from "@lucide/svelte";
   import {
     itemId,
     listSections,

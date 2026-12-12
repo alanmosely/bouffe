@@ -27,7 +27,7 @@
   import Planner from "./Planner.svelte";
   import Ratings from "./Ratings.svelte";
   import { iso, weekOf } from "./planner";
-  import { CalendarDays } from "lucide-svelte";
+  import { CalendarDays } from "@lucide/svelte";
   let monday = weekOf(iso(new Date()))[0];
   let unavailable = false;
   let pairingInput = "";
@@ -58,7 +58,7 @@
     type ShoppingItem,
     type ShoppingState,
   } from "./shopping";
-  import { ShoppingBasket } from "lucide-svelte";
+  import { ShoppingBasket } from "@lucide/svelte";
   let shoppingState: ShoppingState,
     choices: ShoppingItem[] = [],
     pickIds: string[] = [],
@@ -218,7 +218,7 @@
     FileText,
     Menu,
     Sparkles,
-  } from "lucide-svelte";
+  } from "@lucide/svelte";
   let records: any[] = [],
     ready = false,
     paired = true,
@@ -327,7 +327,7 @@
         cooking = false;
       }
       throw Error(
-        r.status === 409 && path === "shopping"
+        r.status === 409 && path === "shopping" && typeof data.detail !== "string"
           ? "Another device changed the list. Check the latest items before trying again."
           : typeof data.detail === "string"
             ? data.detail

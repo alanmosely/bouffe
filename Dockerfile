@@ -1,4 +1,4 @@
-FROM node:24-alpine AS web
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS web
 WORKDIR /src
 COPY package*.json ./
 RUN npm ci --no-fund --no-audit
@@ -7,7 +7,7 @@ COPY public ./public
 COPY vite.config.js index.html tsconfig.json ./
 RUN npm run build
 
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt && useradd --system --uid 10001 bouffe && mkdir /data && chown bouffe /data

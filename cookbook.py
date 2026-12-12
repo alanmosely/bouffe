@@ -4,6 +4,7 @@ import sys, os, json, argparse, sqlite3, urllib.request
 from pathlib import Path
 from search import matches
 from bouffe_client import request
+from bouffe.paths import data_directory
 import re
 import datetime
 
@@ -95,10 +96,7 @@ if url:
     except ValueError as error:
         p.error(str(error))
 else:
-    path = (
-        Path(os.getenv("BOUFFE_DATA", Path(__file__).parent / "data"))
-        / "library.sqlite"
-    )
+    path = data_directory() / "library.sqlite"
     c = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     query, values = (
         ("SELECT doc FROM records WHERE id=?", args.terms)

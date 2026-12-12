@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from .access import require
 from .storage import Store, enc, load
-from .planning import check_plan
+from .planning import Dinner, check_plan, plan_dates, planner
 
 
 class ShoppingItem(BaseModel):
@@ -30,6 +30,34 @@ class ShoppingList(BaseModel):
         return items
 
 
+class WeekReview(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    week: str
+    meals: list[Dinner] = Field(max_length=7)
+    recipes: dict[str, int] = Field(max_length=7)
+
+    def check(self, c):
+        days = plan_dates(self.week)
+        current = [m for m in planner(c)["meals"] if m["date"] in days]
+        reviewed = [m.model_dump() for m in self.meals]
+        versions = {
+            key: load(c, key)["rev"]
+            for key in {m["recipe"] for m in current if m["recipe"]}
+        }
+        if (
+            sorted(current, key=lambda m: m["date"])
+            != sorted(reviewed, key=lambda m: m["date"])
+            or versions != self.recipes
+        ):
+            raise HTTPException(
+                409, "This week or its recipes changed. Review the ingredients again."
+            )
+
+
+class ShoppingUpdate(ShoppingList):
+    review: WeekReview | None = Field(default=None, exclude=True)
+
+
 def shopping(c):
     row = c.execute("SELECT doc FROM shopping WHERE singleton=1").fetchone()
     return json.loads(row[0]) if row else ShoppingList().model_dump()
@@ -51,11 +79,13 @@ def register(app: FastAPI, store: Store):
             return shopping(c)
 
     @app.put("/api/shopping")
-    def shopping_write(state: ShoppingList, plan_rev: int | None = None):
+    def shopping_write(state: ShoppingUpdate, plan_rev: int | None = None):
         with db() as c:
             c.execute("BEGIN IMMEDIATE")
             if plan_rev is not None:
                 check_plan(c, plan_rev)
+            if state.review:
+                state.review.check(c)
             if shopping(c)["rev"] != state.rev:
                 raise HTTPException(
                     409,

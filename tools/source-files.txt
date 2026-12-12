@@ -1,6 +1,8 @@
 .dockerignore
 .env.example
 .gitattributes
+.githooks/pre-commit
+.github/dependabot.yml
 .github/workflows/checks.yml
 .gitignore
 AGENTS.md
@@ -17,6 +19,7 @@ bouffe/__init__.py
 bouffe/access.py
 bouffe/archive.py
 bouffe/contract.py
+bouffe/paths.py
 bouffe/planning.py
 bouffe/recipes.py
 bouffe/shopping.py
@@ -73,7 +76,9 @@ tests/servings.mjs
 tests/shopping.mjs
 tests/test_library.py
 tests/test_portability.py
+tests/test_privacy.py
 tools/check_deployment.py
+tools/privacy.py
 tools/release.py
 tools/source-files.txt
 tsconfig.json

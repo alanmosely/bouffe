@@ -10,7 +10,7 @@
     ArrowLeft,
     Check,
     CalendarDays,
-  } from "lucide-svelte";
+  } from "@lucide/svelte";
   import {
     iso,
     weekOf,
@@ -116,12 +116,12 @@
     monday = weekOf(delta ? monday : iso(new Date()), delta)[0];
     history.replaceState({ tab: "Plan" }, "", "/plan?week=" + monday);
   }
-  async function commit(next: Plan) {
+  async function commit(change: object) {
     if (busy) return;
     busy = true;
     error = "";
     try {
-      plan = await api("planner", "PUT", next);
+      plan = await api("planner", "PATCH", change);
       show("week");
     } catch (e) {
       error = e.message;
@@ -138,7 +138,7 @@
     show("family");
   }
   function savePerson(remove = false) {
-    const list = plan.people.slice();
+    const before = plan.people[index] ?? null;
     if (remove) {
       if (
         !confirm(
@@ -148,7 +148,7 @@
         )
       )
         return;
-      list.splice(index, 1);
+      commit({ kind: "profile", before, after: null });
     } else {
       const foods = likes
         .split("\n")
@@ -156,7 +156,7 @@
         .filter(Boolean);
       if (
         !name.trim() ||
-        list.some(
+        plan.people.some(
           (p, i) =>
             i !== index && p.name.toLowerCase() === name.trim().toLowerCase(),
         )
@@ -168,13 +168,12 @@
         error = "Enter up to 300 foods, each up to 150 characters.";
         return;
       }
-      list[index === -1 ? list.length : index] = {
-        ratings: plan.people[index]?.ratings || {},
-        name: name.trim(),
-        likes: foods,
-      };
+      commit({
+        kind: "profile",
+        before,
+        after: { name: name.trim(), likes: foods },
+      });
     }
-    commit({ ...plan, people: list });
   }
   function choose(date: string, m?: Meal) {
     query = "";
@@ -208,9 +207,11 @@
     show("edit");
   }
   function saveMeal(remove = false) {
-    const meals = plan.meals.filter((m) => m.date !== edit.date);
-    if (!remove) meals.push({ ...edit, note: edit.note.trim() });
-    commit({ ...plan, meals });
+    commit({
+      kind: "dinner",
+      before: plan.meals.find((m) => m.date === edit.date) ?? null,
+      after: remove ? null : { ...edit, note: edit.note.trim() },
+    });
   }
   async function review() {
     busy = true;
@@ -243,7 +244,16 @@
         !confirm("Remove this week's ingredients from Shopping?")
       )
         return;
-      await api("shopping?plan_rev=" + plan.rev, "PUT", {
+      await api("shopping", "PUT", {
+        review: {
+          week: monday,
+          meals: groups.map((g) => g.meal),
+          recipes: Object.fromEntries(
+            groups
+              .filter((g) => g.meal.recipe)
+              .map((g) => [g.meal.recipe, recipes.get(g.meal.recipe).rev]),
+          ),
+        },
         rev: shopping.rev,
         items: replaceWeek(monday, shopping.items, included),
       });

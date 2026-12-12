@@ -4,6 +4,8 @@
 
 First source release candidate for private household installations.
 
+- Independent edits for dinners, family preferences and ratings, with conflict checks for weekly groceries.
+- Optional external desktop library, staged and release privacy checks, pinned dependencies and weekly update checks.
 - Manual recipes, URL queues and model-assisted imports with review, attribution and revision history.
 - Mobile cooking view, live serving adjustment, search, family ratings, weekly planning and shared groceries.
 - Separate assistant permissions for recipe queries, draft imports, planning previews and plan edits.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowLeft, ArrowRight, X } from "lucide-svelte";
+  import { ArrowLeft, ArrowRight, X } from "@lucide/svelte";
   export let current,
     cooking,
     stage,

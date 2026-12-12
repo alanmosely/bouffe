@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Download } from "lucide-svelte";
+  import { Download } from "@lucide/svelte";
   export let current, oldVersions, act, restoreVersion, compare, busy;
   import { title } from "./recipe";
   let restoring = 0;

@@ -7,8 +7,8 @@
     Users,
     ChevronDown,
     Check,
-  } from "lucide-svelte";
-  import { reactions, type Reaction, type Plan } from "./planner";
+  } from "@lucide/svelte";
+  import { reactions, type Reaction, type Plan, type Rating } from "./planner";
   export let recipe: string;
   export let api, navigate;
   const icons = { loved: Heart, again: Smile, disliked: Frown };
@@ -20,12 +20,19 @@
     open = false,
     saved = false;
   $: rated = state?.people.filter((p) => p.ratings[recipe]) || [];
+  let baseline: (Rating | null)[] = [];
+  function accept(plan: Plan) {
+    state = plan;
+    baseline = plan.people.map((p) =>
+      p.ratings[recipe] ? { ...p.ratings[recipe] } : null,
+    );
+  }
   async function load() {
     if (busy) return;
     busy = true;
     error = "";
     try {
-      state = await api("planner");
+      accept(await api("planner"));
       dirty = false;
       saved = false;
     } catch (e) {
@@ -55,7 +62,19 @@
     busy = true;
     error = "";
     try {
-      state = await api("planner", "PUT", state);
+      const changes = state.people.flatMap((p, i) => {
+        const before = baseline[i];
+        const after = p.ratings[recipe] ?? null;
+        return before?.reaction === after?.reaction &&
+          before?.note === after?.note
+          ? []
+          : [{ person: p.name, before, after }];
+      });
+      accept(
+        changes.length
+          ? await api("planner", "PATCH", { kind: "ratings", recipe, changes })
+          : await api("planner"),
+      );
       saved = true;
       dirty = false;
     } catch (e) {

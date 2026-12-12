@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus, Minus, RotateCcw } from "lucide-svelte";
+  import { Plus, Minus, RotateCcw } from "@lucide/svelte";
   import { yieldInfo, formatAmount } from "./servings";
   export let source: string;
   export let original: number;

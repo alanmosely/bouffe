@@ -13,11 +13,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - run: python tools/privacy.py --staged
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-      - run: python -m pip install -r requirements-dev.txt playwright==1.53.0
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
       - run: npm ci
       - run: npm run check
       - run: npm test

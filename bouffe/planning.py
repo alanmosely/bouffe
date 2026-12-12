@@ -6,7 +6,7 @@ import json
 import secrets
 from typing import Literal
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field, ConfigDict, field_validator
+from pydantic import BaseModel, Field, ConfigDict, ValidationError, field_validator
 from .access import require
 from .storage import Store, enc, load, sha
 
@@ -17,10 +17,20 @@ class Rating(BaseModel):
     note: str = Field(default="", max_length=300)
 
 
-class Person(BaseModel):
+class Profile(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=60)
     likes: list[str] = Field(default_factory=list, max_length=300)
+
+    @field_validator("likes")
+    @classmethod
+    def foods(cls, values):
+        if any(not v or len(v) > 150 for v in values):
+            raise ValueError("Enter one food per line, up to 150 characters each")
+        return list(dict.fromkeys(values))
+
+
+class Person(Profile):
     ratings: dict[str, Rating] = Field(default_factory=dict, max_length=5000)
 
     @field_validator("ratings")
@@ -29,13 +39,6 @@ class Person(BaseModel):
         if any(not re.fullmatch("[0-9a-f]{16}", k) for k in values):
             raise ValueError("Invalid recipe ID")
         return values
-
-    @field_validator("likes")
-    @classmethod
-    def foods(cls, values):
-        if any(not v or len(v) > 150 for v in values):
-            raise ValueError("Enter one food per line, up to 150 characters each")
-        return list(dict.fromkeys(values))
 
 
 class Dinner(BaseModel):
@@ -97,6 +100,97 @@ def check_plan(c, rev):
         raise HTTPException(
             409, "The plan changed on another device. Reload the plan and try again."
         )
+
+
+class Edit(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class DinnerEdit(Edit):
+    kind: Literal["dinner"]
+    before: Dinner | None
+    after: Dinner | None
+
+
+class ProfileEdit(Edit):
+    kind: Literal["profile"]
+    before: Person | None
+    after: Profile | None
+
+
+class RatingChange(Edit):
+    person: str = Field(min_length=1, max_length=60)
+    before: Rating | None
+    after: Rating | None
+
+
+class RatingEdit(Edit):
+    kind: Literal["ratings"]
+    recipe: str = Field(pattern=r"^[a-f0-9]{16}$")
+    changes: list[RatingChange] = Field(min_length=1, max_length=30)
+
+
+def conflict(item):
+    raise HTTPException(
+        409, f"This {item} changed on another device. Reload to review it."
+    )
+
+
+def merge_edit(c, state: Planner, edit: DinnerEdit | ProfileEdit | RatingEdit):
+    """Compare just the edited values, within the same transaction as the write."""
+    people = {p.name: p for p in state.people}
+    if isinstance(edit, RatingEdit):
+        dish_info(c, edit.recipe)
+        if len({x.person for x in edit.changes}) != len(edit.changes):
+            raise HTTPException(422, "Rate each person once.")
+        for change in edit.changes:
+            person = people.get(change.person)
+            if not person or person.ratings.get(edit.recipe) != change.before:
+                conflict("rating or profile")
+            if change.after:
+                person.ratings[edit.recipe] = change.after
+            else:
+                person.ratings.pop(edit.recipe, None)
+        return
+    before, after = edit.before, edit.after
+    if not before and not after:
+        raise HTTPException(422, "Specify a change.")
+    if isinstance(edit, DinnerEdit):
+        date = (before or after).date
+        if after and after.date != date:
+            raise HTTPException(422, "Edit one dinner date at a time.")
+        current = next((m for m in state.meals if m.date == date), None)
+        if current != before:
+            conflict("dinner")
+        if current:
+            state.meals.remove(current)
+        if after:
+            if (
+                after.recipe
+                and dish_info(c, after.recipe)["yield_text"] != after.source
+            ):
+                conflict("recipe yield")
+            state.meals.append(after)
+        return
+    current = people.get(before.name) if before else None
+    if before and (
+        not current
+        or current.likes != before.likes
+        or (not after and current.ratings != before.ratings)
+    ):
+        conflict("profile")
+    if after:
+        if any(
+            p is not current and p.name.casefold() == after.name.casefold()
+            for p in state.people
+        ):
+            conflict("profile")
+        if current:
+            current.name, current.likes = after.name, after.likes
+        else:
+            state.people.append(Person(**after.model_dump()))
+    else:
+        state.people.remove(current)
 
 
 class PlanChange(BaseModel):
@@ -213,6 +307,20 @@ def register(app: FastAPI, store: Store):
     def planner_read():
         with db() as c:
             return planner(c)
+
+    @app.patch("/api/planner")
+    def planner_edit(edit: DinnerEdit | ProfileEdit | RatingEdit):
+        with db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            state = Planner.model_validate(planner(c))
+            merge_edit(c, state, edit)
+            state.rev += 1
+            try:
+                state = Planner.model_validate(state.model_dump())
+            except ValidationError:
+                raise HTTPException(422, "Check meal dates, portions and plan limits.")
+            store_planner(c, state)
+            return state
 
     @app.put("/api/planner")
     def planner_write(state: Planner):

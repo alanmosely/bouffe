@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Copy } from "lucide-svelte";
+  import { Copy } from "@lucide/svelte";
   export let sheet,
     visible,
     current,

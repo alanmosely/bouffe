@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ShoppingBasket } from "lucide-svelte";
+  import { ShoppingBasket } from "@lucide/svelte";
   export let current,
     checked,
     review,

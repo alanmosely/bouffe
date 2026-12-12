@@ -22,11 +22,11 @@ command -v docker >/dev/null
 docker compose version >/dev/null
 docker info >/dev/null
 if [ ! -e .env ]; then
+  secret=$(openssl rand -hex 24)
+  test -n "$secret"
   if [ "$action" = verify ]; then
-    export BOUFFE_PASSWORD=verification-only
+    export BOUFFE_PASSWORD="$secret"
   else
-    secret=$(openssl rand -hex 24)
-    test -n "$secret"
     (set -C; printf 'BOUFFE_PASSWORD=%s\n' "$secret" > .env)
     echo 'Created .env with a unique household password. Save it privately.'
   fi

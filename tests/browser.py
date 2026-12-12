@@ -14,7 +14,42 @@ from urllib.request import urlopen
 from playwright.sync_api import expect, sync_playwright
 
 
-def exercise(page):
+def concurrent_edits(page, phone):
+    recipe_url = page.url
+    phone.goto(recipe_url.split("/recipe/")[0] + "/plan")
+    phone.get_by_role("button", name="Add person").click()
+    phone.get_by_label("Name", exact=True).fill("Sam")
+    phone.get_by_role("button", name="Save preferences").click()
+    phone.locator(".person").wait_for()
+
+    page.locator(".family .summary").click()
+    page.get_by_text("Loved it", exact=True).click()
+    phone.locator('[aria-label^="Add dinner for"]').first.click()
+    phone.get_by_text("Write in a meal", exact=True).click()
+    phone.get_by_placeholder("e.g. Leftovers").fill("Picnic")
+    phone.get_by_role("button", name="Save dinner").click()
+    phone.locator(".dinner").first.wait_for()
+    page.get_by_text("Save ratings", exact=True).click()
+    expect(page.locator(".family")).to_contain_text("Ratings saved")
+    phone.reload()
+    expect(phone.locator(".planner")).to_contain_text("Picnic")
+
+    phone.goto(recipe_url)
+    phone.locator(".family .summary").click()
+    note = phone.locator(".family input")
+    note.fill("Extra mint")
+    page.locator(".family input").fill("Less mint")
+    page.get_by_text("Save ratings", exact=True).click()
+    expect(page.locator(".family")).to_contain_text("Ratings saved")
+    phone.get_by_text("Save ratings", exact=True).click()
+    expect(phone.locator(".family")).to_contain_text("another device")
+    expect(note).to_have_value("Extra mint")
+    phone.get_by_text("Reload saved ratings").click()
+    expect(note).to_have_value("Less mint")
+    page.locator(".family .summary").click()
+
+
+def exercise(page, phone):
     def button(label):
         page.get_by_role("button", name=label, exact=True).first.click()
 
@@ -29,6 +64,7 @@ def exercise(page):
     fill("Method", "Boil water\nSteep mint")
     button("Save to cookbook")
     page.locator(".hero").wait_for()
+    concurrent_edits(page, phone)
     fill("Desired servings", "4")
     expect(page.locator(".ing").first).to_contain_text("800")
     button("Start cooking")
@@ -133,9 +169,9 @@ def main():
             phone.get_by_placeholder("Pairing code or password").fill(code)
             phone.get_by_role("button", name="Connect", exact=True).click()
             phone.get_by_role("button", name="Cookbook settings").wait_for()
-            phone.close()
+            phone.on("pageerror", lambda e: errors.append(str(e)))
             page.keyboard.press("Escape")
-            exercise(page)
+            exercise(page, phone)
             assert not errors, errors
             browser.close()
             print("Mobile and desktop checks passed")
