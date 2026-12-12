@@ -4,7 +4,33 @@ import json
 import os
 import urllib.request
 import urllib.error
+from pathlib import Path
 from urllib.parse import urlparse
+
+
+def configure_client(path=Path(__file__).resolve().parent / ".private/client.json"):
+    """Keep credentials paired with one server. Explicit settings always win."""
+    keys = {
+        "BOUFFE_URL",
+        "BOUFFE_READ_TOKEN",
+        "BOUFFE_IMPORT_TOKEN",
+        "BOUFFE_PLAN_TOKEN",
+        "BOUFFE_PLAN_WRITE_TOKEN",
+    }
+    if any(key in os.environ for key in keys | {"BOUFFE_DATA"}) or not path.exists():
+        return
+    try:
+        values = json.loads(path.read_text(encoding="utf-8-sig"))
+        if (
+            not isinstance(values, dict)
+            or not values.get("BOUFFE_URL")
+            or not set(values) <= keys
+            or not all(isinstance(v, str) and "\0" not in v for v in values.values())
+        ):
+            raise ValueError
+        os.environ.update(values)
+    except (ValueError, OSError):
+        raise SystemExit("Check the private Bouffe client configuration.")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

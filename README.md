@@ -6,7 +6,7 @@ A self-hosted family cookbook for phones, tablets and desktops. Keep recipes, or
 
 ## Try it locally
 
-Use Python 3.11 or 3.12 and Node 24 with npm. These commands build the web app and create a separate demo library with fictional examples. Run them from the project root.
+Use Python 3.11–3.13 and Node 24 or 26 with npm. These commands build the web app and create a separate demo library with fictional examples. Run them from the project root.
 
 ```sh
 python3 -m venv .venv
@@ -58,6 +58,14 @@ Use Docker with [Compose v2](https://docs.docker.com/reference/cli/docker/compos
 ### Verified backups
 
 Run `sh backup.sh` on the host to save a timestamped private ZIP under `backups/`. Pass an absolute directory as the first argument to choose another location. The script uses the running container, restores the new ZIP to temporary storage and checks content and asset hashes before publishing it. Schedule this command using the host scheduler and monitor its exit status, free space and backup age. No files expire automatically. Keep an independent off-host copy. The archive includes notes, family ratings, plans, groceries, pending imports and history. Passwords, tokens and sessions stay on the original host.
+
+### Automatic rotation
+
+On a Linux Docker host with Python 3.11 or later, schedule `python3 /absolute/path/to/tools/nightly.py --docker /private/backup/directory` daily as the Compose operator. Use the same project name as the installer. Each run restores the export in temporary storage and checks the records and asset hashes before replacing that UTC day's recovery point. The default is 30 successful days. Use `--keep N` to change it. Only dated `bouffe-nightly-YYYY-MM-DD.zip` files in the selected directory expire. Keep manual exports and independent off-host backups.
+
+For a native Linux install, [the systemd user units](deploy/) expect the built source under `~/.local/share/bouffe/current`, a sibling `venv` with the runtime dependencies and an initialised sibling `library`. Keep credentials in a mode 600 `~/.config/bouffe/server.env`. Install the three units in `~/.config/systemd/user/`, reload with `systemctl --user daemon-reload` and enable `bouffe.service` and `bouffe-backup.timer` with `systemctl --user enable --now`. Check that the account has lingering enabled for unattended operation. The timer runs at 03:15 server time and catches up after downtime. Run `systemctl --user start bouffe-backup.service` for a trial and inspect its journal. No Docker access is needed in this mode.
+
+The command-line clients can read a private `.private/client.json` object containing `BOUFFE_URL` and the required token variables as strings. Protect this file like a password. Setting a URL, a token or `BOUFFE_DATA` in the environment disables automatic client configuration.
 
 ## Upgrades and recovery
 

@@ -3,7 +3,7 @@
 import sys, os, json, argparse, sqlite3, urllib.request
 from pathlib import Path
 from search import matches
-from bouffe_client import request
+from bouffe_client import configure_client, request
 from bouffe.paths import data_directory
 import re
 import datetime
@@ -31,6 +31,7 @@ p.add_argument(
 p.add_argument("--max-minutes", type=int, help="Maximum stated total time")
 p.add_argument("--favourite", action="store_true")
 args = p.parse_args()
+configure_client()
 if args.action in {"plan", "preview", "apply"}:
     if (
         len(args.terms) != 1

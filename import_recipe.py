@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-from bouffe_client import request
+from bouffe_client import configure_client, request
 
 
 def main():
@@ -62,6 +62,7 @@ def main():
         if not args.submit:
             print("Valid v1 schema. No data submitted.")
             return 0
+        configure_client()
         if not os.getenv("BOUFFE_URL"):
             raise ValueError("Set BOUFFE_URL to the target cookbook before submitting.")
         key = args.key or hashlib.sha256(body).hexdigest()

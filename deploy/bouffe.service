@@ -1,0 +1,15 @@
+[Unit]
+Description=Bouffe private cookbook
+
+[Service]
+WorkingDirectory=%h/.local/share/bouffe/current
+EnvironmentFile=%h/.config/bouffe/server.env
+Environment=BOUFFE_DATA=%h/.local/share/bouffe/library BOUFFE_DESKTOP=0 BOUFFE_BIND=127.0.0.1
+ExecStart=%h/.local/share/bouffe/venv/bin/python manage.py serve
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

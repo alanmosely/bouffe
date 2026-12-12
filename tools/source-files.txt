@@ -29,6 +29,9 @@ compose.yaml
 contracts/recipe-import.v1.schema.json
 cookbook.py
 demo.py
+deploy/bouffe-backup.service
+deploy/bouffe-backup.timer
+deploy/bouffe.service
 docs/architecture.md
 docs/guide.md
 examples/recipe.json
@@ -75,9 +78,11 @@ tests/planner.mjs
 tests/servings.mjs
 tests/shopping.mjs
 tests/test_library.py
+tests/test_nightly.py
 tests/test_portability.py
 tests/test_privacy.py
 tools/check_deployment.py
+tools/nightly.py
 tools/privacy.py
 tools/release.py
 tools/source-files.txt

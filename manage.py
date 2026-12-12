@@ -123,7 +123,7 @@ def main():
                 "uvicorn",
                 "app:app",
                 "--host",
-                "0.0.0.0",
+                os.getenv("BOUFFE_BIND", "127.0.0.1"),
                 "--port",
                 "8077",
                 "--no-proxy-headers",

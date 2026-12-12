@@ -1,0 +1,11 @@
+[Unit]
+Description=Verify a private Bouffe recovery point
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/bouffe/current
+Environment=BOUFFE_DATA=%h/.local/share/bouffe/library BOUFFE_DESKTOP=0
+ExecStart=%h/.local/share/bouffe/venv/bin/python tools/nightly.py %h/.local/share/bouffe/backups
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=15min

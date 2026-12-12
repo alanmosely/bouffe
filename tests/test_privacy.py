@@ -7,10 +7,26 @@ import unittest
 from unittest.mock import patch
 
 from bouffe.paths import data_directory
+from bouffe_client import configure_client
 from tools import privacy
 
 
 class PrivacyTests(unittest.TestCase):
+    def test_client_credentials_stay_with_their_server(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            os.environ, {}, clear=True
+        ):
+            path = Path(tmp) / "client.json"
+            path.write_text(
+                '{"BOUFFE_URL":"https://example.org","BOUFFE_READ_TOKEN":"sample"}'
+            )
+            os.environ["BOUFFE_URL"] = "https://other.example.org"
+            configure_client(path)
+            self.assertNotIn("BOUFFE_READ_TOKEN", os.environ)
+            del os.environ["BOUFFE_URL"]
+            configure_client(path)
+            self.assertEqual(os.environ["BOUFFE_READ_TOKEN"], "sample")
+
     def test_sensitive_content(self):
         for value in [
             "ghp_" + "x" * 32,

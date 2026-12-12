@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      vite:
+        patterns: ["vite", "@sveltejs/vite-plugin-svelte"]
+      typescript:
+        patterns: ["typescript", "svelte-check"]
       npm-minor:
         update-types: [minor, patch]
   - package-ecosystem: pip
