@@ -84,8 +84,17 @@ def exercise(page, phone):
     example["source"].update(original_url="https://example.org/recipe", method="live")
     fill("Recipe JSON", json.dumps(example))
     button("Review import")
+    # Hold the save open so a fast second tap cannot open the old draft.
+    def check_saving(route):
+        try:
+            expect(page.get_by_role("button", name="Edit", exact=True)).to_be_disabled()
+        finally:
+            route.continue_()
+
+    page.route("**/api/records/*", check_saving, times=1)
     button("Save recipe")
     button("Edit")
+    expect(page.get_by_role("button", name="Save to cookbook")).to_be_visible()
     fill("Title", "Lemon fizz")
     button("Save to cookbook")
     expect(page.locator(".hero h1")).to_have_text("Lemon fizz")

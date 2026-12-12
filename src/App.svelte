@@ -801,7 +801,7 @@
                   open("history");
                 })}><History size={19} /></button
             >{/if}
-          <button class="secondary" on:click={() => editor(current)}
+          <button class="secondary" disabled={busy} on:click={() => editor(current)}
             ><Pencil size={16} /> Edit</button
           >
         </div>
@@ -822,14 +822,16 @@
             <button
               class="round"
               aria-label="Discard import"
+              disabled={busy}
               on:click={() => open("discard")}><Trash2 size={17} /></button
-            ><button class="secondary" on:click={() => add("JSON")}
+            ><button class="secondary" disabled={busy} on:click={() => add("JSON")}
               >Import JSON</button
             >
             {#if current.candidate.extraction_status === "complete"}<button
                 class="primary"
+                disabled={busy}
                 on:click={() => act(accept)}
-                >{replace ? "Save revision" : "Save recipe"}</button
+                >{busy ? "Saving…" : replace ? "Save revision" : "Save recipe"}</button
               >{:else}<button class="primary" on:click={() => add()}
                 >Get prompt</button
               >{/if}
