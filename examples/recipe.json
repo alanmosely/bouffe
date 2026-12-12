@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "record_kind": "recipe",
+  "extraction_status": "complete",
+  "source": {
+    "original_url": null,
+    "author": "Bouffe",
+    "publisher": null,
+    "method": "manual",
+    "title": "Lemon mint cooler"
+  },
+  "recipe": {
+    "title": "Lemon mint cooler",
+    "language": "en",
+    "yield": "2 glasses",
+    "total_time": "5 min",
+    "ingredients": [
+      {
+        "heading": null,
+        "items": [
+          "1 lemon",
+          "6 mint leaves",
+          "400 ml sparkling water"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "heading": null,
+        "items": [
+          "Squeeze the lemon into two glasses.",
+          "Tear the mint between the glasses, add sparkling water and stir."
+        ]
+      }
+    ]
+  },
+  "reference_or_note": null,
+  "suggested_tags": [
+    "Drinks"
+  ],
+  "issues": [],
+  "extraction": {}
+}

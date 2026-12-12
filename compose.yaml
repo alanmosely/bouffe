@@ -1,0 +1,34 @@
+services:
+  bouffe:
+    build: .
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8077/api/health',timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+    ports:
+      - "127.0.0.1:${BOUFFE_PORT:-8077}:8077"
+    environment:
+      BOUFFE_PASSWORD: "${BOUFFE_PASSWORD:?Set a private household password in .env}"
+      BOUFFE_READ_TOKEN: "${BOUFFE_READ_TOKEN:-}"
+      BOUFFE_IMPORT_TOKEN: "${BOUFFE_IMPORT_TOKEN:-}"
+      BOUFFE_PLAN_TOKEN: "${BOUFFE_PLAN_TOKEN:-}"
+      BOUFFE_PLAN_WRITE_TOKEN: "${BOUFFE_PLAN_WRITE_TOKEN:-}"
+      BOUFFE_PHONE_URL: "${BOUFFE_PHONE_URL:-}"
+    volumes:
+      - cookbook:/data
+    read_only: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  cookbook:
