@@ -13,13 +13,13 @@
     "@fontsource-variable/dm-sans": "5.3.1",
     "@fontsource-variable/fraunces": "5.3.2",
     "qrcode": "1.5.4",
-    "svelte": "5.60.2",
-    "@lucide/svelte": "1.91.0"
+    "svelte": "5.61.1",
+    "@lucide/svelte": "1.92.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/qrcode": "1.5.6",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "prettier-plugin-svelte": "4.2.0",
     "svelte-check": "4.8.0",
     "typescript": "6.0.3",
