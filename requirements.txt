@@ -1,5 +1,5 @@
-fastapi==0.168.0
-uvicorn==0.56.0
+fastapi==0.168.1
+uvicorn==0.57.0
 jsonschema[format]==4.26.0
 python-multipart==0.0.34
 pillow==13.0.0
